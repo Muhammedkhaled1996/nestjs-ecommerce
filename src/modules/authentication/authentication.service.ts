@@ -24,8 +24,6 @@ export class AuthenticationService {
             },
         }));
 
-
-
         if (!user) {
             throw new NotFoundException("Invalid credentials");
         }
