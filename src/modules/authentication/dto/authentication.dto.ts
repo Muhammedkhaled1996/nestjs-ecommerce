@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsNumber, IsOptional, IsPhoneNumber, IsStrongPassword, Length, Min, ValidateIf } from "class-validator";
+import { IsEmail, IsNotEmpty, IsNumber, IsOptional, IsPhoneNumber, IsString, isStrongPassword, IsStrongPassword, Length, Min, ValidateIf } from "class-validator";
 import { Type, Transform } from 'class-transformer'
 import { IsMatch } from "../../../common/decorator/match.decorator.js";
 
@@ -47,6 +47,11 @@ export class SignupDto {
     @IsNumber()
     gender: number
 
+    @Type(() => Number)
+    @IsOptional()
+    @IsNumber()
+    provider: number
+
 }
 
 export class LoginDto {
@@ -55,4 +60,42 @@ export class LoginDto {
 
     @IsStrongPassword()
     password: string;
+
+    @IsString()
+    @IsOptional()
+    FCM: string
+}
+
+export class ResendOTPDto {
+    @IsEmail()
+    email: string;
+}
+
+export class ConfirmEmailDto {
+    @IsEmail()
+    email: string;
+
+    @IsString()
+    otp: string;
+
+    @IsStrongPassword()
+    @IsOptional()
+    password: string
+}
+
+export class ResetPasswordDto {
+    @IsEmail()
+    email: string;
+
+    @IsString()
+    otp: string;
+
+    @IsStrongPassword()
+    password: string
+
+    @ValidateIf((value) => {
+        return value.password
+    })
+    @IsMatch("password")
+    confirmPassword: string;
 }

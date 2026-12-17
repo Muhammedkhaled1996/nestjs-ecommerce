@@ -5,11 +5,28 @@ import { UserModel } from "../../common/model/user.model.js";
 import { UserRepository } from "../../common/repository/user.repository.js";
 import { SecurityService } from "../../common/service/security.service.js";
 import { SecurityModule } from "../../common/module/security.module.js";
+import { TokenSecurityService } from "../../common/service/token.service.js";
+import { NotificationService } from "../../common/service/notification.service.js";
+import { CacheService } from "../../common/service/cache.service.js";
+import { ConfigService } from "@nestjs/config";
+import { NotificationModel } from "../../common/model/notification.model.js";
+import { NotificationRepository } from "../../common/repository/notification.repository.js";
+import { RateLimiterService } from "../../common/utils/limiter.js";
 
 @Module({
-    imports: [UserModel, SecurityModule],
+    imports: [UserModel, SecurityModule , NotificationModel],
     controllers: [AuthenticationController],
-    providers: [AuthenticationService, UserRepository],
+    providers: [
+        AuthenticationService,
+        UserRepository,
+        NotificationRepository,
+        SecurityService,
+        TokenSecurityService,
+        NotificationService,
+        CacheService,
+        ConfigService,
+        RateLimiterService
+    ],
     exports: [AuthenticationService],
 })
 

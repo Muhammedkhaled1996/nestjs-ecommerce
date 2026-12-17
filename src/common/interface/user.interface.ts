@@ -1,6 +1,9 @@
+import mongoose from "mongoose";
 import { AccountStatusEnum, GenderEnum, providerEnum, UserRole } from "../enum/user.enum.js";
 
 export interface IUser {
+  _id?: string;
+  id?: mongoose.Types.ObjectId | string;
   status: AccountStatusEnum;
   changeStatusAt?: Date;
 
@@ -24,4 +27,5 @@ export interface IUser {
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date;
+  changeCredentialsTime?: Date;
 }

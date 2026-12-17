@@ -86,6 +86,7 @@ export class User implements IUser {
     @Prop({ type: Date })
     deletedAt: Date;
 
+    @Prop({ type: Date })
     changeStatusAt?: Date | undefined;
 
 
@@ -144,7 +145,7 @@ export const UserModel = MongooseModule.forFeatureAsync([
                     });
                 }
             });
-            
+
             return schema;
         },
     },
