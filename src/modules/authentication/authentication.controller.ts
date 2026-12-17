@@ -1,29 +1,30 @@
-import { Body, Controller, Post, StandardSchemaValidationPipe, UsePipes } from "@nestjs/common";
+import { Body, Controller, HttpCode, HttpStatus, Post, Query, UsePipes, ValidationPipe } from "@nestjs/common";
 import { AuthenticationService } from "./authentication.service.js";
-import { CValidationPipe } from "../../common/pipe/custom.validation.pipe.js";
+import { LoginDto, SignupDto, SignupQueryDto } from "./dto/authentication.dto.js";
 
-import * as validators from './authentication.validation.js'
-import type { LoginDto } from "./dto/authentication.dto.js";
-
+@UsePipes(new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true
+}))
 @Controller("auth/")
 export class AuthenticationController {
     constructor(private readonly authenticationService: AuthenticationService) { }
 
+    @HttpCode(HttpStatus.OK)
     @Post("login")
-    @UsePipes(StandardSchemaValidationPipe)
     async login(
-        @Body({ schema: validators.login }) { email, password, FCM }: LoginDto,
-        // @Body(new CValidationPipe(validators.login)) body: number,
-        // @Param() params: any,
-        // @Query() query: any,
-        // @Req() req: any,
+        @Body() body: LoginDto,
     ) {
-        // const data = await this.authenticationService.login(req.body);
-        return { message: "Done", data: { email, password, FCM } };
+        const data = await this.authenticationService.login(body);
+        return { message: "Done", data };
     }
 
+
     @Post("signup")
-    signup() {
-        return { message: "signup" };
+    async signup(
+        @Body() body: SignupDto,
+    ) {
+        const data = await this.authenticationService.signup(body);
+        return { message: "Done", data };
     }
 }
