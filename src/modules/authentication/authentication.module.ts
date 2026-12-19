@@ -12,9 +12,10 @@ import { ConfigService } from "@nestjs/config";
 import { NotificationModel } from "../../common/model/notification.model.js";
 import { NotificationRepository } from "../../common/repository/notification.repository.js";
 import { RateLimiterService } from "../../common/utils/limiter.js";
+import { WhatsAppModule } from "../whatsapp/whatsapp.module.js";
 
 @Module({
-    imports: [UserModel, SecurityModule , NotificationModel],
+    imports: [UserModel, SecurityModule, NotificationModel, WhatsAppModule],
     controllers: [AuthenticationController],
     providers: [
         AuthenticationService,
@@ -25,7 +26,7 @@ import { RateLimiterService } from "../../common/utils/limiter.js";
         NotificationService,
         CacheService,
         ConfigService,
-        RateLimiterService
+        RateLimiterService,
     ],
     exports: [AuthenticationService],
 })

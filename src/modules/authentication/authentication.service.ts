@@ -13,12 +13,14 @@ import { createOTP } from "../../common/service/email/otp.js";
 import { emailEvent } from "../../common/service/email/email.event.js";
 import { ConfigService } from "@nestjs/config";
 import { OAuth2Client } from 'google-auth-library'
+import { WhatsAppService } from "../../common/service/whatsApp/whatsApp.service.js";
 
 @Injectable()
 export class AuthenticationService {
     private ACCESS_TOKEN_EXPIRES_IN: number;
     private WEB_CLIENT_IDS: string[];
     private client: OAuth2Client
+    private OtpCode: number
     constructor(
         private readonly UserRepository: UserRepository,
         private readonly SecurityService: SecurityService,
@@ -26,10 +28,12 @@ export class AuthenticationService {
         private readonly notificationService: NotificationService,
         private readonly cacheService: CacheService,
         private readonly configService: ConfigService,
+        private readonly whatsAppService: WhatsAppService,
     ) {
         this.ACCESS_TOKEN_EXPIRES_IN = parseInt(this.configService.get<string>("ACCESS_TOKEN_EXPIRES_IN") || "900");
         this.WEB_CLIENT_IDS = (this.configService.get<string>("WEB_CLIENT_IDS") || "").split(",");
         this.client = new OAuth2Client();
+        this.OtpCode = createOTP()
     }
 
 
@@ -47,6 +51,7 @@ export class AuthenticationService {
         maxTrails?: number;
         blockInSeconds?: number;
     }): Promise<void> {
+
         const email = account.email as string;
         const existOtpTtl = await this.cacheService.ttl({ key: UserEmailKey({ email, subject }) });
 
@@ -62,11 +67,9 @@ export class AuthenticationService {
             throw new BadRequestException("Max otp trails has been reached");
         }
 
-        const code = createOTP();
-
         await this.cacheService.set({
             key: UserEmailKey({ email, subject }),
-            value: await this.SecurityService.hashed({ plainText: code.toString() }),
+            value: await this.SecurityService.hashed({ plainText: this.OtpCode.toString() }),
             ttl: expiresIn,
         });
 
@@ -82,8 +85,58 @@ export class AuthenticationService {
         emailEvent.emit("sendEmail", {
             recipients: { to: email },
             subject,
-            data: { code, userName: account.userName as string },
+            data: { code: this.OtpCode, userName: account.userName as string },
         });
+        return;
+    }
+
+    // send whatsapp otp function
+    async sendWhatsAppOtp({
+        phone,
+        subject,
+        expiresIn = 120,
+        maxTrails = 3,
+        blockInSeconds = 300,
+    }: {
+        phone: string;
+        subject: EmailSubjectEnum;
+        expiresIn?: number;
+        maxTrails?: number;
+        blockInSeconds?: number;
+    }): Promise<void> {
+
+        const existOtpTtl = await this.cacheService.ttl({ key: UserEmailKey({ email: phone, subject }) });
+
+        if (existOtpTtl > 0) {
+            throw new BadRequestException(
+                `Sorry we cannot create new otp while existing one still try again later after ${existOtpTtl}s`,
+            );
+        }
+
+        const oldTrails = (await this.cacheService.get({ key: UserEmailTrailsKey({ email: phone, subject }) })) ?? 0;
+
+        if (oldTrails >= maxTrails) {
+            throw new BadRequestException("Max otp trails has been reached");
+        }
+
+
+        await this.cacheService.set({
+            key: UserEmailKey({ email: phone, subject }),
+            value: await this.SecurityService.hashed({ plainText: this.OtpCode.toString() }),
+            ttl: expiresIn,
+        });
+
+        const currentTrails = await this.cacheService.incrementBy({
+            key: UserEmailTrailsKey({ email: phone, subject }),
+            count: 1,
+        });
+
+        if (currentTrails == 3) {
+            await this.cacheService.expire({ key: UserEmailTrailsKey({ email: phone, subject }), ttl: blockInSeconds });
+        }
+
+        await this.whatsAppService.sendText({ to: phone, subject: EmailSubjectEnum.CONFIRM_EMAIL, text: this.OtpCode });
+
         return;
     }
 
@@ -123,6 +176,14 @@ export class AuthenticationService {
         // Send confirm email with otp
         await this.sendEmailOtp({ account, subject: EmailSubjectEnum.CONFIRM_EMAIL });
 
+        // Send whatsapp message if phone number in exists
+        if (phone) {
+            this.sendWhatsAppOtp({
+                phone, // <-- الرقم الأصلي من SignupDto قبل التشفير
+                subject: EmailSubjectEnum.CONFIRM_EMAIL,
+            }).catch((err) => console.error('WhatsApp OTP failed:', err));
+        }
+
         // return { access_token, refresh_token };
         return { message: "Account created successfully. Please check your email for confirmation." };
     }
@@ -143,6 +204,16 @@ export class AuthenticationService {
 
         // Send confirm email with otp
         await this.sendEmailOtp({ account, subject: EmailSubjectEnum.CONFIRM_EMAIL });
+
+        // Send whatsapp message if phone number in exists
+        const phoneNumber = account?.phone
+        const phone = await this.SecurityService.decryption(phoneNumber!)
+        if (phone) {
+            this.sendWhatsAppOtp({
+                phone, // <-- الرقم الأصلي من SignupDto قبل التشفير
+                subject: EmailSubjectEnum.CONFIRM_EMAIL,
+            }).catch((err) => console.error('WhatsApp OTP failed:', err));
+        }
 
         return;
     }
@@ -325,6 +396,16 @@ export class AuthenticationService {
         }
 
         await this.sendEmailOtp({ account, subject: EmailSubjectEnum.FORGET_PASSWORD });
+
+        // Send whatsapp message if phone number in exists
+        const phoneNumber = account?.phone
+        const phone = await this.SecurityService.decryption(phoneNumber!)
+        if (phone) {
+            this.sendWhatsAppOtp({
+                phone, // <-- الرقم الأصلي من SignupDto قبل التشفير
+                subject: EmailSubjectEnum.CONFIRM_EMAIL,
+            }).catch((err) => console.error('WhatsApp OTP failed:', err));
+        }
 
         return;
     }

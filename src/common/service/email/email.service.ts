@@ -11,6 +11,7 @@ export const UserKey = ({
 }) => {
   return `User::${email}::${subject}`;
 };
+
 export const UserEmailKey = ({
   email,
   subject = EmailSubjectEnum.CONFIRM_EMAIL,
@@ -43,7 +44,6 @@ export const UserLoginTrailsKey = ({
     subject: subject ?? EmailSubjectEnum.CONFIRM_EMAIL,
   })}::Login::Trails`;
 };
-
 
 export const sendEmail = async ({
   to,

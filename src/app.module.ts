@@ -7,6 +7,7 @@ import { CategoryModule } from './modules/category/category.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { Connection } from 'mongoose';
 import { MongooseModule } from '@nestjs/mongoose'
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
 
 
 @Module({
@@ -26,7 +27,7 @@ import { MongooseModule } from '@nestjs/mongoose'
       },
     }),
 
-    AuthenticationModule, ProductModule, CategoryModule],
+    AuthenticationModule, ProductModule, CategoryModule, WhatsAppModule],
 
 
   controllers: [AppController],
